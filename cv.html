@@ -13,8 +13,27 @@
         document.addEventListener('DOMContentLoaded', function () {
             var menuToggle = document.querySelector('.menu-toggle');
             var navigation = document.querySelector('.navigation');
-            var downloadButton = document.querySelector('.download-cv-button');
-            var cvContent = document.querySelector('main');
+            var pages = Array.from(document.querySelectorAll('main.cv-page'));
+            var langButtons = Array.from(document.querySelectorAll('.lang-switch button'));
+
+            function showLanguage(lang) {
+                pages.forEach(function (page) { page.hidden = page.lang !== lang; });
+                langButtons.forEach(function (button) {
+                    button.setAttribute('aria-pressed', String(button.dataset.lang === lang));
+                });
+                document.documentElement.lang = lang;
+                document.title = lang === 'de' ? 'Siarhei Thor Lebenslauf' : 'Siarhei Thor CV';
+            }
+
+            langButtons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    showLanguage(button.dataset.lang);
+                    // keep the address shareable: cv.html?lang=de opens in German
+                    history.replaceState(null, '', button.dataset.lang === 'de' ? '?lang=de' : location.pathname);
+                });
+            });
+
+            showLanguage(new URLSearchParams(location.search).get('lang') === 'de' ? 'de' : 'en');
 
             function cleanText(value) {
                 // pdfmake's bundled Roboto has no glyph for →
@@ -234,17 +253,17 @@
                 ];
 
                 Array.from(sourceRoot.querySelectorAll('section')).forEach(function (section) {
-                    if (section.id === 'experience' || section.id === 'projects') {
+                    if (section.dataset.section === 'experience' || section.dataset.section === 'projects') {
                         addJobSection(content, section);
                         return;
                     }
 
-                    if (section.id === 'skills') {
+                    if (section.dataset.section === 'skills') {
                         addSkillsSection(content, section);
                         return;
                     }
 
-                    if (section.id === 'summary') {
+                    if (section.dataset.section === 'summary') {
                         addTextSection(content, section);
                         return;
                     }
@@ -254,9 +273,9 @@
 
                 return {
                     pageSize: 'A4',
-                    pageMargins: [40, 40, 40, 42],
+                    pageMargins: [40, 32, 40, 32],
                     info: {
-                        title: 'Siarhei Thor CV',
+                        title: document.title,
                         author: 'Siarhei Thor',
                         subject: 'Curriculum Vitae'
                     },
@@ -295,30 +314,32 @@
                 });
             }
 
-            if (downloadButton && cvContent) {
+            pages.forEach(function (page) {
+                var downloadButton = page.querySelector('.download-cv-button');
                 downloadButton.addEventListener('click', function () {
                     var pdfMakeReady = window.pdfMake && typeof window.pdfMake.createPdf === 'function';
+                    var german = page.lang === 'de';
                     var originalLabel = downloadButton.textContent;
 
                     if (!pdfMakeReady) {
-                        window.alert('PDF download is temporarily unavailable. Please try again in a moment.');
+                        window.alert(german ? 'Der PDF-Download ist gerade nicht verfügbar. Bitte versuchen Sie es gleich noch einmal.' : 'PDF download is temporarily unavailable. Please try again in a moment.');
                         return;
                     }
 
                     downloadButton.disabled = true;
-                    downloadButton.textContent = 'Generating PDF...';
+                    downloadButton.textContent = german ? 'PDF wird erstellt...' : 'Generating PDF...';
 
                     try {
-                        window.pdfMake.createPdf(buildPdfDefinition(cvContent)).download('siarhei-thor-cv.pdf');
+                        window.pdfMake.createPdf(buildPdfDefinition(page)).download(page.dataset.pdf);
                     } catch (error) {
                         console.error('Failed to generate PDF', error);
-                        window.alert('Could not generate the PDF automatically. Please try again.');
+                        window.alert(german ? 'Das PDF konnte nicht erstellt werden. Bitte versuchen Sie es noch einmal.' : 'Could not generate the PDF automatically. Please try again.');
                     } finally {
                         downloadButton.disabled = false;
                         downloadButton.textContent = originalLabel;
                     }
                 });
-            }
+            });
         });
         </script>
 </head>
@@ -337,6 +358,10 @@
                     </ul>
                 </nav>
             </div>
+            <div class="lang-switch" role="group" aria-label="Language / Sprache">
+                <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
+                <button type="button" data-lang="de" aria-pressed="false" aria-label="Deutsch">DE</button>
+            </div>
             <div class="social-links">
                 <a href="https://www.linkedin.com/in/siarhei-thor" target="_blank">
                     <img src="linkedin.png" alt="LinkedIn">
@@ -351,24 +376,24 @@
         </div>
     </header>
 
-    <main class="cv-page">
+    <main class="cv-page" lang="en" data-pdf="siarhei-thor-cv.pdf">
         <div class="page-spacer"></div>
         <div class="center">
             <h1>Siarhei Thor</h1>
             <p>ML Engineer | Time-series, Data Products, LLM Agents | Architect (TU Delft)</p>
             <p>Zurich, Switzerland | (+41) 78 217 35 65 | <a href="mailto:siarheithor@gmail.com">siarheithor@gmail.com</a></p>
             <p><a href="https://www.linkedin.com/in/siarhei-thor/" target="_blank">LinkedIn</a> | <a href="https://github.com/SiarheiThor" target="_blank">GitHub</a></p>
-            <p class="cv-last-updated">Last updated: November 5, 2026</p>
+            <p class="cv-last-updated">Last updated: December 27, 2026</p>
             <button class="download-cv-button" type="button">Download as PDF</button>
         </div>
 
-        <section id="summary">
+        <section data-section="summary">
             <h2>Profile</h2>
             <p>ML engineer who builds data products end to end: from scattered raw data to a dataset, models and a service that people use, with evaluation that holds up in production. Writing code since 2014 (computational design). Three years of production ML on time-series sensor data and LLM systems; before that two years running my own architecture, urban planning and AI consulting practice, and seven years as an architect leading large multidisciplinary projects.</p>
             <p class="summary-meta"><strong>Focus:</strong> Data products, end-to-end ML systems, regression on time-series sensor data, LLM agents and evaluation</p>
         </section>
 
-        <section id="experience">
+        <section data-section="experience">
             <h2>Experience</h2>
             <div class="job">
                 <div class="job-header">
@@ -384,7 +409,7 @@
                     <li>Evaluation designed for production: validation on unseen athletes to prevent leakage, calibration of out-of-fold predictions, tests that compare local and production outputs to catch drift.</li>
                     <li>Time-series features from raw wearable sensor streams; data-quality rules for labels and heart-rate data; inference that works on incomplete sensor data.</li>
                     <li>Agentic pipeline that finds, extracts, validates and deduplicates race data (PydanticAI, Gemini, Crawl4AI), keeping the race database current and replacing a part-time manual workflow.</li>
-                    <li>Training-plan generator combining deterministic load logic with LLM adjustment, with validators for structure and physiological plausibility.</li>
+                    <li>Training-plan generator: coach-maintained knowledge base, deterministic scoring and a constraint optimizer, with an LLM for free-text athlete notes; validators for structure and physiological plausibility.</li>
                 </ul>
             </div>
 
@@ -436,7 +461,49 @@
             </div>
         </section>
 
-        <section id="research">
+        <section data-section="projects">
+            <h2>Projects: AI for Architecture</h2>
+            <div class="job">
+                <div class="job-header">
+                    <div class="job-title-group">
+                        <h3>Morpheus</h3>
+                        <p class="job-meta"><a href="https://mrph.app" target="_blank">mrph.app</a> · own venture, with an architect partner</p>
+                    </div>
+                    <p class="date"><span>Nov 2026 - Present</span></p>
+                </div>
+                <ul>
+                    <li>Design agent for early architecture studies: describe what you want to build and get a measured 3D sketch design on the real site, with facades and 3D export. Every change is a version. In pilot, Amsterdam first.</li>
+                </ul>
+            </div>
+
+            <div class="job">
+                <div class="job-header">
+                    <div class="job-title-group">
+                        <h3>Serevion Studio</h3>
+                        <p class="job-meta"><a href="https://studio.serevion.com" target="_blank">studio.serevion.com</a></p>
+                    </div>
+                    <p class="date"><span>Dec 2026 - Present</span></p>
+                </div>
+                <ul>
+                    <li>Autonomous architecture studio I built and direct: AI agents pick real sites in Zurich, design, critique and redraw, and improve their own tools and working rules. Every step is public.</li>
+                </ul>
+            </div>
+
+            <div class="job">
+                <div class="job-header">
+                    <div class="job-title-group">
+                        <h3>Odin</h3>
+                        <p class="job-meta">Prototype, demo on request</p>
+                    </div>
+                    <p class="date"><span>Oct 2026 - Present</span></p>
+                </div>
+                <ul>
+                    <li>Knowledge base over architecture competitions: 11 Swiss jury reports with 164 entries, searchable by chat; each value is linked to its source document and page.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section data-section="research">
             <h2>Research Interests: AI for Design</h2>
             <ul>
                 <li>Controllability: steering generative systems toward what the designer intends.</li>
@@ -445,7 +512,7 @@
             </ul>
         </section>
 
-        <section id="skills">
+        <section data-section="skills">
             <h2>Technical Skills</h2>
             <div class="skills-list">
                 <div class="skill-group">
@@ -480,7 +547,7 @@
             </div>
         </section>
 
-        <section id="education">
+        <section data-section="education">
             <h2>Education &amp; Training</h2>
             <div>
                 <h3>MSc, Architecture, Urbanism and Building Sciences — Delft University of Technology, The Netherlands</h3>
@@ -496,10 +563,204 @@
             </div>
         </section>
 
-        <section id="additional">
+        <section data-section="additional">
             <h2>Additional</h2>
             <p><strong>Languages:</strong> Russian: native; English, Dutch, Swedish, and Belarusian: fluent; German: A2.</p>
             <p>Interests: Orienteering, trail running, cycling, photography.</p>
+        </section>
+    </main>
+
+    <main class="cv-page" lang="de" data-pdf="siarhei-thor-lebenslauf.pdf" hidden>
+        <div class="page-spacer"></div>
+        <div class="center">
+            <h1>Siarhei Thor</h1>
+            <p>ML Engineer | Zeitreihen, Datenprodukte, LLM-Agenten | Architekt (TU Delft)</p>
+            <p>Zürich, Schweiz | (+41) 78 217 35 65 | <a href="mailto:siarheithor@gmail.com">siarheithor@gmail.com</a></p>
+            <p><a href="https://www.linkedin.com/in/siarhei-thor/" target="_blank">LinkedIn</a> | <a href="https://github.com/SiarheiThor" target="_blank">GitHub</a></p>
+            <p class="cv-last-updated">Stand: 27. Dezember 2026</p>
+            <button class="download-cv-button" type="button">Als PDF herunterladen</button>
+        </div>
+
+        <section data-section="summary">
+            <h2>Profil</h2>
+            <p>ML Engineer, der Datenprodukte von Anfang bis Ende baut: von verstreuten Rohdaten zu einem Datensatz, zu Modellen und zu einem Dienst, den Menschen nutzen, mit einer Evaluation, die auch im produktiven Betrieb standhält. Ich programmiere seit 2014 (Computational Design). Drei Jahre produktives Machine Learning mit Sensor-Zeitreihen und LLM-Systemen; davor zwei Jahre mit eigenem Büro für Architektur, Städtebau und KI-Beratung sowie sieben Jahre als Architekt in der Leitung grosser, interdisziplinärer Projekte.</p>
+            <p class="summary-meta"><strong>Schwerpunkte:</strong> Datenprodukte, ML-Systeme von Anfang bis Ende, Regression auf Sensor-Zeitreihen, LLM-Agenten und Evaluation</p>
+        </section>
+
+        <section data-section="experience">
+            <h2>Berufserfahrung</h2>
+            <div class="job">
+                <div class="job-header">
+                    <div class="job-title-group">
+                        <h3>Data Scientist → AI/ML Engineer</h3>
+                        <p class="job-meta">Quevita AG, Olten</p>
+                    </div>
+                    <p class="date"><span>Jan. 2024 - heute</span></p>
+                </div>
+                <ul>
+                    <li>Aus verstreuten Trainingsdateien von Athletinnen und Athleten einen Datensatz auf Populationsebene aufgebaut. Er ist die Grundlage für Auswertungen, Leistungsschätzungen und Trainingsempfehlungen, die darauf beruhen, was bei vergleichbaren Gruppen gewirkt hat.</li>
+                    <li>Alleinige Verantwortung für die darauf aufbauende Prognoseplattform: FastAPI-Dienste für Laufen und Radfahren (Leistungsprognose, FTP-Schätzung, Intervall- und Trainingsanalyse); XGBoost-Ensembles; Docker, Sentry, Staging und Testsuiten in GitHub Actions (CI/CD), automatisiertes Retraining.</li>
+                    <li>Evaluation für den produktiven Betrieb: Validierung an Personen, die im Training nicht vorkamen (kein Data Leakage), Kalibrierung auf Out-of-Fold-Prognosen, Tests, die lokale und produktive Ergebnisse vergleichen und Drift erkennen.</li>
+                    <li>Zeitreihen-Features aus Rohdaten von Wearables; Regeln für die Datenqualität von Labels und Herzfrequenzdaten; Prognosen auch bei unvollständigen Sensordaten.</li>
+                    <li>Agentenbasierte Pipeline, die Renndaten findet, extrahiert, prüft und Duplikate erkennt (PydanticAI, Gemini, Crawl4AI). Sie hält die Renndatenbank aktuell und ersetzt eine manuelle Teilzeitarbeit.</li>
+                    <li>Trainingsplan-Generator: von Coaches gepflegte Wissensbasis, deterministische Bewertung und Optimierung unter Nebenbedingungen, ein LLM für Freitextnotizen; Prüfregeln für Aufbau und physiologische Plausibilität.</li>
+                </ul>
+            </div>
+
+            <div class="job">
+                <div class="job-header">
+                    <div class="job-title-group">
+                        <h3>Data Scientist / AI Engineer</h3>
+                        <p class="job-meta">Perspetivo AB, Stockholm</p>
+                    </div>
+                    <p class="date">
+                        <span>Sept. 2023 - Apr. 2024</span>
+                        <span>Juni 2025 - Sept. 2025, Projekt</span>
+                    </p>
+                </div>
+                <ul>
+                    <li>Dialogbasierte Auswertung von Umfragedaten: semantische Suche (FAISS) zum Verstehen der Fragen, SQL (DuckDB) für exakte Zahlen, statistische Leitplanken (Chi-Quadrat, Effektstärken, Mindeststichproben), damit keine Aussage auf einer zu kleinen Stichprobe beruht.</li>
+                </ul>
+            </div>
+
+            <div class="job">
+                <div class="job-header">
+                    <div class="job-title-group">
+                        <h3>Gründer · Architektur, Städtebau und KI-Beratung</h3>
+                        <p class="job-meta">STHLM22, Stockholm</p>
+                    </div>
+                    <p class="date"><span>Sept. 2021 - Aug. 2023</span></p>
+                </div>
+                <ul>
+                    <li>Frühe Entwurfsphasen mit Computational Design; Gewinn des Moskauer Städtebauwettbewerbs «Renovation»: Verdichtung eines Quartiers aus den 1980er-Jahren auf 3 grossen Parzellen, rund 2 Millionen m² Geschossfläche.</li>
+                    <li>Beratung von Architektur- und Immobilienfirmen zur Einführung von KI: Arbeitsabläufe, MVP-Konzepte, Werkzeuge für Planungsanalysen.</li>
+                    <li>RAG-Assistent für Fragen zu Bauvorschriften; Workflow mit Stable Diffusion und ControlNet für die gesteuerte Entwurfsexploration.</li>
+                </ul>
+            </div>
+
+            <div class="job">
+                <div class="job-header">
+                    <div class="job-title-group">
+                        <h3>Architekt → Projektarchitekt · Computational Design</h3>
+                        <p class="job-meta">Semrén &amp; Månsson, Sweco Architects, CIE</p>
+                    </div>
+                    <p class="date"><span>2014 - 2021</span></p>
+                </div>
+                <ul>
+                    <li>Projektarchitekt und gestalterische Leitung beim Wettbewerbsgewinn Forriver, Moskau (260'000 m²); Masterpläne bis 100 ha, mit generativen, datenbasierten Methoden bewertet (Tageslicht, Lärm, Aussicht, Aufenthaltsqualität im Freien).</li>
+                    <li>Architekt und BIM-Manager, Baoshan Industrial Park, Shanghai (150'000 m²); Co-Leitung parametrisches Design beim Projekt Kalvertoren, Amsterdam.</li>
+                    <li>Leitung internationaler, interdisziplinärer Teams; automatisierte Arbeitsabläufe mit Grasshopper, Dynamo und Rhino.Inside.Revit; Schulung von Nachwuchskräften in Computational Design.</li>
+                    <li>Davor: Thijs Asselbergs Architectuurcentrale, Amsterdam, 2011 - 2014; vom Praktikanten zum Architekten, neben dem Studium.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section data-section="projects">
+            <h2>Projekte: KI für die Architektur</h2>
+            <div class="job">
+                <div class="job-header">
+                    <div class="job-title-group">
+                        <h3>Morpheus</h3>
+                        <p class="job-meta"><a href="https://mrph.app" target="_blank">mrph.app</a> · eigenes Venture, mit einem Architekten als Partner</p>
+                    </div>
+                    <p class="date"><span>Nov. 2026 - heute</span></p>
+                </div>
+                <ul>
+                    <li>Entwurfsagent für frühe Architekturstudien: Man beschreibt, was man bauen möchte, und erhält einen vermessenen 3D-Vorentwurf auf dem realen Grundstück, mit Fassaden und 3D-Export. Jede Änderung ist eine Version. In der Pilotphase, zuerst für Amsterdam.</li>
+                </ul>
+            </div>
+
+            <div class="job">
+                <div class="job-header">
+                    <div class="job-title-group">
+                        <h3>Serevion Studio</h3>
+                        <p class="job-meta"><a href="https://studio.serevion.com" target="_blank">studio.serevion.com</a></p>
+                    </div>
+                    <p class="date"><span>Dez. 2026 - heute</span></p>
+                </div>
+                <ul>
+                    <li>Autonomes Architekturstudio, das ich aufgebaut habe und leite: KI-Agenten wählen reale Grundstücke in Zürich, entwerfen, kritisieren und überarbeiten und verbessern ihre eigenen Werkzeuge und Arbeitsregeln. Jeder Schritt ist öffentlich.</li>
+                </ul>
+            </div>
+
+            <div class="job">
+                <div class="job-header">
+                    <div class="job-title-group">
+                        <h3>Odin</h3>
+                        <p class="job-meta">Prototyp, Demo auf Anfrage</p>
+                    </div>
+                    <p class="date"><span>Okt. 2026 - heute</span></p>
+                </div>
+                <ul>
+                    <li>Wissensbasis zu Architekturwettbewerben: 11 Schweizer Juryberichte mit 164 Beiträgen, per Chat durchsuchbar; jeder Wert ist mit Quelldokument und Seite verknüpft.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section data-section="research">
+            <h2>Forschungsinteressen: KI im Entwurf</h2>
+            <ul>
+                <li>Steuerbarkeit: generative Systeme zu dem führen, was die Entwerfenden beabsichtigen.</li>
+                <li>Neuheit im Entwurf: ob KI neue Lösungen hervorbringt oder nur Bekanntes neu kombiniert.</li>
+                <li>Selbstverbesserung: Systeme, die ihre Ergebnisse selbst bewerten und daraus lernen.</li>
+            </ul>
+        </section>
+
+        <section data-section="skills">
+            <h2>Technische Kenntnisse</h2>
+            <div class="skills-list">
+                <div class="skill-group">
+                    <h3>Programmiersprachen</h3>
+                    <p>Python, SQL</p>
+                </div>
+
+                <div class="skill-group">
+                    <h3>Machine Learning</h3>
+                    <p>scikit-learn, XGBoost, TensorFlow, Optuna; Evaluationsdesign, Kalibrierung, Zeitreihen-Features</p>
+                </div>
+
+                <div class="skill-group">
+                    <h3>LLM-Systeme</h3>
+                    <p>PydanticAI, Agenten, RAG (FAISS, pgvector), strukturierte Extraktion, MCP, Langfuse</p>
+                </div>
+
+                <div class="skill-group">
+                    <h3>Daten &amp; Backend</h3>
+                    <p>pandas, NumPy, SciPy, DuckDB, PostgreSQL, FastAPI, SQLAlchemy, Redis</p>
+                </div>
+
+                <div class="skill-group">
+                    <h3>Infrastruktur &amp; Werkzeuge</h3>
+                    <p>Docker, GitHub Actions (CI/CD), GCP, Sentry, OpenTelemetry, pytest, Git, Linux</p>
+                </div>
+
+                <div class="skill-group">
+                    <h3>Bauwesen &amp; Computational Design</h3>
+                    <p>Rhino + Grasshopper, Revit + Dynamo, Rhino.Inside.Revit, BIM-Koordination</p>
+                </div>
+            </div>
+        </section>
+
+        <section data-section="education">
+            <h2>Ausbildung</h2>
+            <div>
+                <h3>MSc Architecture, Urbanism and Building Sciences, TU Delft, Niederlande</h3>
+                <p>2012 - 2014 | Honours Programme 2010 - 2014</p>
+            </div>
+            <div>
+                <h3>BSc Architektur, TU Delft, Niederlande</h3>
+                <p>2009 - 2012</p>
+            </div>
+            <div>
+                <h3>Data-Science-Programm, EC Education, Stockholm / online</h3>
+                <p>Aug. 2023 - Juni 2024</p>
+            </div>
+        </section>
+
+        <section data-section="additional">
+            <h2>Weiteres</h2>
+            <p><strong>Sprachen:</strong> Russisch: Muttersprache; Englisch, Niederländisch, Schwedisch und Belarussisch: fliessend; Deutsch: A2.</p>
+            <p>Interessen: Orientierungslauf, Trailrunning, Radfahren, Fotografie.</p>
         </section>
     </main>
     <footer>
